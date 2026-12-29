@@ -1,8 +1,9 @@
 import { DatePipe } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Subscription, debounceTime } from 'rxjs';
 
 import {
   Atendimento,
@@ -121,6 +122,7 @@ import { TelefoneWhatsappComponent } from '../../core/telefone-whatsapp.componen
 export class AtendimentosListaComponent implements OnInit, OnDestroy {
   private readonly api = inject(ApiService);
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
   private requisicao?: Subscription;
 
   protected readonly statusAtendimento = STATUS_ATENDIMENTO;
@@ -149,6 +151,10 @@ export class AtendimentosListaComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.buscar(0);
+    // Aplica os filtros automaticamente ao mudar qualquer campo.
+    this.form.valueChanges
+      .pipe(debounceTime(400), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.buscar(0));
   }
 
   ngOnDestroy(): void {
@@ -160,7 +166,7 @@ export class AtendimentosListaComponent implements OnInit, OnDestroy {
   }
 
   limpar(): void {
-    this.form.reset();
+    this.form.reset(undefined, { emitEvent: false });
     this.buscar(0);
   }
 
