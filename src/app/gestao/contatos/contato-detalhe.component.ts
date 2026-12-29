@@ -13,10 +13,11 @@ import {
   rotulo,
 } from '../../core/api.models';
 import { ApiService, mensagemErro } from '../../core/api.service';
+import { TelefoneWhatsappComponent } from '../../core/telefone-whatsapp.component';
 
 @Component({
   selector: 'app-contato-detalhe',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, TelefoneWhatsappComponent],
   template: `
     <p><a routerLink="/contatos">← Contatos</a></p>
 
@@ -35,6 +36,7 @@ import { ApiService, mensagemErro } from '../../core/api.service';
       <section class="card">
         <h2>Dados do contato</h2>
         <dl class="detalhes">
+          <dt>Telefone</dt><dd><app-telefone-whatsapp [telefone]="c.telefone" /></dd>
           <dt>Cadastro</dt><dd>{{ c.origemCadastro }}</dd>
           <dt>Criado em</dt><dd>{{ c.criadoEm | date: 'dd/MM/yyyy HH:mm' }}</dd>
           <dt>Atualizado em</dt><dd>{{ c.atualizadoEm | date: 'dd/MM/yyyy HH:mm' }}</dd>

@@ -15,10 +15,11 @@ import {
   rotulo,
 } from '../../core/api.models';
 import { ApiService, mensagemErro } from '../../core/api.service';
+import { TelefoneWhatsappComponent } from '../../core/telefone-whatsapp.component';
 
 @Component({
   selector: 'app-atendimento-detalhe',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, TelefoneWhatsappComponent],
   template: `
     <p><a routerLink="/atendimentos">← Atendimentos</a></p>
 
@@ -37,7 +38,7 @@ import { ApiService, mensagemErro } from '../../core/api.service';
       <section class="card">
         <h2>Dados do atendimento</h2>
         <dl class="detalhes">
-          <dt>Telefone</dt><dd>{{ a.telefone }}</dd>
+          <dt>Telefone</dt><dd><app-telefone-whatsapp [telefone]="a.telefone" /></dd>
           <dt>Contato</dt><dd><a [routerLink]="['/contatos', a.contatoId]">Ver contato</a></dd>
           <dt>Status</dt><dd><span class="badge info">{{ rotuloStatus(a.status) }}</span></dd>
           <dt>Primeiro envio</dt><dd>{{ rotuloEnvio(a.statusPrimeiroEnvio) }}</dd>

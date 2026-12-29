@@ -14,10 +14,11 @@ import {
   rotulo,
 } from '../../core/api.models';
 import { ApiService, mensagemErro } from '../../core/api.service';
+import { TelefoneWhatsappComponent } from '../../core/telefone-whatsapp.component';
 
 @Component({
   selector: 'app-atendimentos-lista',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, TelefoneWhatsappComponent],
   template: `
     <h1>Atendimentos</h1>
 
@@ -90,7 +91,7 @@ import { ApiService, mensagemErro } from '../../core/api.service';
             @for (item of itens(); track item.id) {
               <tr>
                 <td>{{ item.nome }}</td>
-                <td>{{ item.telefone }}</td>
+                <td><app-telefone-whatsapp [telefone]="item.telefone" /></td>
                 <td><span class="badge" [class]="classeStatus(item.status)">{{ rotuloStatus(item.status) }}</span></td>
                 <td><span class="badge" [class]="classeEnvio(item.statusPrimeiroEnvio)">{{ rotuloEnvio(item.statusPrimeiroEnvio) }}</span></td>
                 <td>{{ item.criadoEm | date: 'dd/MM/yyyy HH:mm' }}</td>

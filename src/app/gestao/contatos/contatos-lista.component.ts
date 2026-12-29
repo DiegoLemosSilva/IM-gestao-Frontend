@@ -6,10 +6,11 @@ import { Subscription } from 'rxjs';
 
 import { Contato } from '../../core/api.models';
 import { ApiService, mensagemErro } from '../../core/api.service';
+import { TelefoneWhatsappComponent } from '../../core/telefone-whatsapp.component';
 
 @Component({
   selector: 'app-contatos-lista',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, TelefoneWhatsappComponent],
   template: `
     <h1>Contatos</h1>
 
@@ -47,7 +48,7 @@ import { ApiService, mensagemErro } from '../../core/api.service';
             @for (item of itens(); track item.id) {
               <tr>
                 <td>{{ item.nome }}</td>
-                <td>{{ item.telefone }}</td>
+                <td><app-telefone-whatsapp [telefone]="item.telefone" /></td>
                 <td>
                   <span class="badge" [class.ok]="item.autorizacaoContato" [class.danger]="!item.autorizacaoContato">
                     {{ item.autorizacaoContato ? 'Sim' : 'Não' }}
