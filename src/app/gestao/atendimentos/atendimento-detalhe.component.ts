@@ -74,7 +74,7 @@ import { TelefoneWhatsappComponent } from '../../core/telefone-whatsapp.componen
         </dl>
       </section>
 
-      @if (a.formularios.length > 0) {
+      @if (temFormularios(a)) {
       <section class="card">
         <h2>Formulários vinculados</h2>
         <div class="table-wrap">
@@ -172,6 +172,10 @@ export class AtendimentoDetalheComponent implements OnInit {
 
   ngOnInit(): void {
     this.carregar();
+  }
+
+  protected temFormularios(a: Atendimento): boolean {
+    return Array.isArray(a.formularios) && a.formularios.length > 0;
   }
 
   protected rotuloStatus(valor: string): string {
