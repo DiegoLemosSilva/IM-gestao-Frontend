@@ -3,10 +3,12 @@ import { Component, DestroyRef, OnDestroy, OnInit, inject, signal } from '@angul
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Subscription, debounceTime, forkJoin } from 'rxjs';
+import { Subscription, debounceTime, forkJoin, of } from 'rxjs';
 
 import {
   Atendimento,
+  Formulario,
+  Origem,
   STATUS_ATENDIMENTO,
   STATUS_PRIMEIRO_ENVIO,
   StatusAtendimento,
@@ -174,8 +176,9 @@ export class AtendimentosListaComponent implements OnInit, OnDestroy {
     this.requisicao?.unsubscribe();
     this.carregando.set(true);
     this.erro.set('');
-    if (this.form.getRawValue().tipo) {
-      this.buscarPorTipo(pagina);
+    const { tipo, statusPrimeiroEnvio } = this.form.getRawValue();
+    if (tipo || statusPrimeiroEnvio) {
+      this.buscarComFiltrosLocais(pagina);
       return;
     }
     this.requisicao = this.api.atendimentos(this.form.getRawValue(), pagina, this.tamanho).subscribe({
@@ -194,15 +197,17 @@ export class AtendimentosListaComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Filtro por tipo de origem feito no navegador: cruza os formulários (que informam origem e
-   * atendimento) com as origens (que informam o tipo). Não depende da API aplicar o filtro `tipo`.
+   * Filtros por tipo de origem e por primeiro envio feitos no navegador. O tipo cruza os formulários
+   * (que informam origem e atendimento) com as origens (que informam o tipo). Não depende de a API
+   * aplicar os parâmetros `tipo` e `statusPrimeiroEnvio`.
    */
-  private buscarPorTipo(pagina: number): void {
-    const { tipo, ...demais } = this.form.getRawValue();
+  private buscarComFiltrosLocais(pagina: number): void {
+    // "tipo" e "statusPrimeiroEnvio" são filtrados aqui, sem depender da API aplicá-los.
+    const { tipo, statusPrimeiroEnvio, ...demais } = this.form.getRawValue();
     this.requisicao = forkJoin({
       atendimentos: this.api.todosAtendimentos(demais),
-      formularios: this.api.todosFormularios(),
-      origens: this.api.origensAdministracao(),
+      formularios: tipo ? this.api.todosFormularios() : of<Formulario[]>([]),
+      origens: tipo ? this.api.origensAdministracao() : of<Origem[]>([]),
     }).subscribe({
       next: ({ atendimentos, formularios, origens }) => {
         const origensDoTipo = new Set(origens.filter(o => o.tipo === tipo).map(o => o.id));
@@ -213,8 +218,10 @@ export class AtendimentosListaComponent implements OnInit, OnDestroy {
         );
         const filtrados = atendimentos.filter(
           a =>
-            ligados.has(a.id) ||
-            (Array.isArray(a.formularios) && a.formularios.some(f => f.origem?.tipo === tipo)),
+            (!statusPrimeiroEnvio || a.statusPrimeiroEnvio === statusPrimeiroEnvio) &&
+            (!tipo ||
+              ligados.has(a.id) ||
+              (Array.isArray(a.formularios) && a.formularios.some(f => f.origem?.tipo === tipo))),
         );
         const totalPaginas = Math.max(1, Math.ceil(filtrados.length / this.tamanho));
         const atual = Math.min(Math.max(pagina, 0), totalPaginas - 1);
