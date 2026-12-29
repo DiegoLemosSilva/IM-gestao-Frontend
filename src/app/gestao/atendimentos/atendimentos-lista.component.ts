@@ -3,7 +3,7 @@ import { Component, DestroyRef, OnDestroy, OnInit, inject, signal } from '@angul
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Subscription, debounceTime } from 'rxjs';
+import { Subscription, debounceTime, forkJoin } from 'rxjs';
 
 import {
   Atendimento,
@@ -174,12 +174,54 @@ export class AtendimentosListaComponent implements OnInit, OnDestroy {
     this.requisicao?.unsubscribe();
     this.carregando.set(true);
     this.erro.set('');
+    if (this.form.getRawValue().tipo) {
+      this.buscarPorTipo(pagina);
+      return;
+    }
     this.requisicao = this.api.atendimentos(this.form.getRawValue(), pagina, this.tamanho).subscribe({
       next: resposta => {
         this.itens.set(resposta.content);
         this.total.set(resposta.page.totalElements);
         this.pagina.set(resposta.page.number);
         this.totalPaginas.set(Math.max(1, resposta.page.totalPages));
+        this.carregando.set(false);
+      },
+      error: (e: unknown) => {
+        this.carregando.set(false);
+        this.erro.set(mensagemErro(e, 'Não foi possível carregar os atendimentos.'));
+      },
+    });
+  }
+
+  /**
+   * Filtro por tipo de origem feito no navegador: cruza os formulários (que informam origem e
+   * atendimento) com as origens (que informam o tipo). Não depende da API aplicar o filtro `tipo`.
+   */
+  private buscarPorTipo(pagina: number): void {
+    const { tipo, ...demais } = this.form.getRawValue();
+    this.requisicao = forkJoin({
+      atendimentos: this.api.todosAtendimentos(demais),
+      formularios: this.api.todosFormularios(),
+      origens: this.api.origensAdministracao(),
+    }).subscribe({
+      next: ({ atendimentos, formularios, origens }) => {
+        const origensDoTipo = new Set(origens.filter(o => o.tipo === tipo).map(o => o.id));
+        const ligados = new Set(
+          formularios
+            .filter(f => f.atendimentoId && f.origemId && origensDoTipo.has(f.origemId))
+            .map(f => f.atendimentoId as string),
+        );
+        const filtrados = atendimentos.filter(
+          a =>
+            ligados.has(a.id) ||
+            (Array.isArray(a.formularios) && a.formularios.some(f => f.origem?.tipo === tipo)),
+        );
+        const totalPaginas = Math.max(1, Math.ceil(filtrados.length / this.tamanho));
+        const atual = Math.min(Math.max(pagina, 0), totalPaginas - 1);
+        this.itens.set(filtrados.slice(atual * this.tamanho, (atual + 1) * this.tamanho));
+        this.total.set(filtrados.length);
+        this.pagina.set(atual);
+        this.totalPaginas.set(totalPaginas);
         this.carregando.set(false);
       },
       error: (e: unknown) => {

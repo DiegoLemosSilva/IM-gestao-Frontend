@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
 
 import {
   Atendimento,
@@ -109,6 +109,26 @@ export class ApiService {
     return this.http.get<Pagina<Atendimento>>(`${BASE}/atendimentos`, {
       params: parametros({ ...filtros, page: pagina, size: tamanho }),
     });
+  }
+
+  /** Busca todas as páginas de uma listagem (a API limita o tamanho da página a 100). */
+  private todasAsPaginas<T>(buscar: (pagina: number) => Observable<Pagina<T>>): Observable<T[]> {
+    return buscar(0).pipe(
+      switchMap(primeira => {
+        const total = primeira.page.totalPages;
+        if (total <= 1) return of(primeira.content);
+        const restantes = Array.from({ length: total - 1 }, (_, i) => buscar(i + 1));
+        return forkJoin(restantes).pipe(map(paginas => [primeira.content, ...paginas.map(p => p.content)].flat()));
+      }),
+    );
+  }
+
+  todosAtendimentos(filtros: FiltrosAtendimentos): Observable<Atendimento[]> {
+    return this.todasAsPaginas(pagina => this.atendimentos(filtros, pagina, 100));
+  }
+
+  todosFormularios(): Observable<Formulario[]> {
+    return this.todasAsPaginas(pagina => this.formularios('', pagina, 100));
   }
 
   atendimento(id: string): Observable<Atendimento> {
