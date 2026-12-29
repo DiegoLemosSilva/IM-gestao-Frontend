@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: im-gestao-frontend
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /
+    envVars:
+      # Endereço da API em produção, sem barra no final. Pode ser alterado no painel do Render.
+      - key: API_URL
+        value: https://im-gestao.martircontabil.com.br

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Executado pelo entrypoint do nginx antes de gerar a configuração.
+# Prepara API_URL (sem barra final) e API_HOST (host[:porta]) usados em nginx.conf.template.
+
+if [ -z "${API_URL:-}" ]; then
+  echo "ERRO: defina a variável API_URL (ex.: https://api.seudominio.com.br)" >&2
+  exit 1
+fi
+
+API_URL="${API_URL%/}"
+API_HOST="${API_URL#*://}"
+API_HOST="${API_HOST%%/*}"
+
+export API_URL API_HOST
+echo "Repassando /api para ${API_URL} (host ${API_HOST})"
