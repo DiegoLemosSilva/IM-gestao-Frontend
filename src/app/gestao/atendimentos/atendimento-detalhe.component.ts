@@ -74,6 +74,7 @@ import { TelefoneWhatsappComponent } from '../../core/telefone-whatsapp.componen
         </dl>
       </section>
 
+      @if (a.formularios.length > 0) {
       <section class="card">
         <h2>Formulários vinculados</h2>
         <div class="table-wrap">
@@ -97,6 +98,7 @@ import { TelefoneWhatsappComponent } from '../../core/telefone-whatsapp.componen
           </table>
         </div>
       </section>
+      }
 
       <section class="card">
         <h2>Alterar status</h2>
